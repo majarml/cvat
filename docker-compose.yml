@@ -53,11 +53,7 @@ services:
     container_name: cvat_redis_inmem
     image: redis:7.2.11-alpine
     restart: always
-    command: [
-      "redis-server",
-      "--save", "60", "100",
-      "--appendonly", "yes",
-    ]
+    command: [ "redis-server", "--save", "60", "100", "--appendonly", "yes" ]
     volumes:
       - cvat_inmem_db:/data
     networks:
@@ -77,9 +73,7 @@ services:
       - cvat_cache_db:/var/lib/kvrocks
     networks:
       - cvat
-    command: [
-      "--compact-cron", "0 3 * * *",
-      ]
+    command: [ "--compact-cron", "0 3 * * *" ]
 
   cvat_server:
     container_name: cvat_server
@@ -88,10 +82,9 @@ services:
     depends_on:
       <<: *backend-deps
       cvat_opa:
-        condition:
-          service_started
+        condition: service_started
     environment:
-      <<: [*backend-env, *clickhouse-env]
+      <<: [ *backend-env, *clickhouse-env ]
       DJANGO_MODWSGI_EXTRA_ARGS: ''
       ALLOWED_HOSTS: '*'
       ADAPTIVE_AUTO_ANNOTATION: 'false'
@@ -103,15 +96,13 @@ services:
     labels:
       traefik.enable: "true"
       traefik.http.services.cvat.loadbalancer.server.port: "8080"
-      traefik.http.routers.cvat.rule:
-        Host(`${CVAT_HOST:-localhost}`) &&
-        (PathPrefix(`/api/`) || PathPrefix(`/static/`) || PathPrefix(`/admin`)
-          || PathPrefix(`/django-rq`))
+      traefik.http.routers.cvat.rule: Host(`${CVAT_HOST:-localhost}`) && (PathPrefix(`/api/`) || PathPrefix(`/static/`) || PathPrefix(`/admin`) || PathPrefix(`/django-rq`))
       traefik.http.routers.cvat.entrypoints: web
     volumes:
       - cvat_data:/home/django/data
       - cvat_keys:/home/django/keys
       - cvat_logs:/home/django/logs
+      - ./cvat:/home/django/cvat:ro
     networks:
       cvat:
         aliases:
@@ -131,6 +122,7 @@ services:
       - cvat_data:/home/django/data
       - cvat_keys:/home/django/keys
       - cvat_logs:/home/django/logs
+      - ./cvat:/home/django/cvat:ro
     networks:
       - cvat
 
@@ -147,6 +139,7 @@ services:
       - cvat_data:/home/django/data
       - cvat_keys:/home/django/keys
       - cvat_logs:/home/django/logs
+      - ./cvat:/home/django/cvat:ro
     networks:
       - cvat
 
@@ -156,13 +149,14 @@ services:
     restart: always
     depends_on: *backend-deps
     environment:
-      <<: [*backend-env, *clickhouse-env]
+      <<: [ *backend-env, *clickhouse-env ]
       NUMPROCS: 2
     command: run worker export
     volumes:
       - cvat_data:/home/django/data
       - cvat_keys:/home/django/keys
       - cvat_logs:/home/django/logs
+      - ./cvat:/home/django/cvat:ro
     networks:
       - cvat
 
@@ -179,6 +173,7 @@ services:
       - cvat_data:/home/django/data
       - cvat_keys:/home/django/keys
       - cvat_logs:/home/django/logs
+      - ./cvat:/home/django/cvat:ro
     networks:
       - cvat
 
@@ -195,6 +190,7 @@ services:
       - cvat_data:/home/django/data
       - cvat_keys:/home/django/keys
       - cvat_logs:/home/django/logs
+      - ./cvat:/home/django/cvat:ro
     networks:
       - cvat
 
@@ -211,6 +207,7 @@ services:
       - cvat_data:/home/django/data
       - cvat_keys:/home/django/keys
       - cvat_logs:/home/django/logs
+      - ./cvat:/home/django/cvat:ro
     networks:
       - cvat
 
@@ -227,6 +224,7 @@ services:
       - cvat_data:/home/django/data
       - cvat_keys:/home/django/keys
       - cvat_logs:/home/django/logs
+      - ./cvat:/home/django/cvat:ro
     networks:
       - cvat
 
@@ -243,6 +241,7 @@ services:
       - cvat_data:/home/django/data
       - cvat_keys:/home/django/keys
       - cvat_logs:/home/django/logs
+      - ./cvat:/home/django/cvat:ro
     networks:
       - cvat
 
@@ -420,12 +419,21 @@ services:
 
 volumes:
   cvat_db:
+    driver_opts:
+      type: none
+      device: ${CVAT_DB_DIR}
+      o: bind
   cvat_data:
+    driver_opts:
+      type: none
+      device: ${CVAT_DATA_DIR}
+      o: bind
   cvat_keys:
   cvat_logs:
   cvat_inmem_db:
   cvat_events_db:
   cvat_cache_db:
+
 
 networks:
   cvat:
